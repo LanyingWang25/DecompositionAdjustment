@@ -10,11 +10,13 @@ The framework adjusted scRNA-seq data to correctly match the cell-type-specific 
 we collected simulated and real datasets and took raw/adjusted scRNA-seq and ST data as input, respectively, to decompose spots by existing methods. 
 The framework including three steps:
 1) we employed the KMM method to adjust scRNA-seq data by ST data.
-   * 'Adjust_sc' function in KMM_Adjustment.py：
+   * 'KMM_Adjustment.py':
      * codes for data adjustment.
 3) we decomposed on existing methods for the ST data using raw/adjusted scRNA-seq, respectively.
    * 'DecompositionMethods'：
      * codes for eight decomposition methods.
+   * 'Construction_Simu_I.R':
+     * codes for the construction of Simulated data I.    
 3) we compared the Raw results and Adjusted results.
 
 ## Related link
