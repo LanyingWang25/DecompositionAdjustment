@@ -1,36 +1,30 @@
-
 """
-The KMM method dealt with the issue of correcting sample selection bias using unlabeled data in [1].
-By estimating the probability density distribution, it reuses instances based on the weight generation rules and aims to make the distribution of the weighted source domain and target domain as close as possible in transfer learning.
+The KMM method deal with the issue of correcting sample selection bias using unlabeled data in [1].
+By estimating the probability density distribution,
+it reuses instances based on the weight generation rules and matches the data distribution between the source domain and the target domain.
 
-Reference:
-[1] Bernhard S, John P, Thomas H. Correcting Sample Selection Bias by Unlabeled Data. Advances in Neural Information Processing Systems 19: Proceedings of the 2006 Conference. MIT Press, 2007, pp.601-608.
+reference:
+[1] Schölkopf B, Platt J, Hofmann T. Correcting sample selection bias by unlabeled data. Adv. neural inf. process. syst. 2007;601–608.
 """
 
 import pandas as pd
 import numpy as np
 import sklearn.metrics
-from cvxopt import matrix, solvers
-# import matplotlib.pyplot as plt
-# import seaborn as sns
-# import scipy.stats as stats
-# from sklearn import svm
-# import os
-# from sklearn.neighbors import KNeighborsClassifier
-# from sklearn.metrics import accuracy_score
-# import argparse
-
+from cvxopt import matrix
+from cvxopt import solvers
 
 def kernel(ker, X1, X2, gamma):
     K = None
     if ker == 'linear':
         if X2 is not None:
-            K = sklearn.metrics.pairwise.linear_kernel(np.asarray(X1), np.asarray(X2))
+            K = sklearn.metrics.pairwise.linear_kernel(np.asarray(X1),
+                                                       np.asarray(X2))
         else:
             K = sklearn.metrics.pairwise.linear_kernel(np.asarray(X1))
     elif ker == 'rbf':
         if X2 is not None:
-            K = sklearn.metrics.pairwise.rbf_kernel(np.asarray(X1), np.asarray(X2), gamma)
+            K = sklearn.metrics.pairwise.rbf_kernel(np.asarray(X1),
+                                                    np.asarray(X2), gamma)
         else:
             K = sklearn.metrics.pairwise.rbf_kernel(np.asarray(X1), None, gamma)
     return K
@@ -39,7 +33,7 @@ def kernel(ker, X1, X2, gamma):
 
 def KMM(Xs, Xt, kernel_type, gamma=1.0, B=1.0, eps=None):
     """
-    Fit source and target domain using KMM (compute the coefficients)
+    Fit source and target domain.
     :param Xs: source domain with ns samples * dim.
     :param Xt: target domain with nt samples * dim.
     :param kernel_type: kernel type, 'linear' or 'rbf'.
@@ -72,17 +66,17 @@ def KMM(Xs, Xt, kernel_type, gamma=1.0, B=1.0, eps=None):
 def Adjust_sc(sc_exp, sc_meta, st_exp, cts_genes, kernel_type='rbf', gamma=None, B=2, eps=None):
     """
     Altered the weights of the corresponding cells in each cell type on the corresponding cell-type-specific genes.
-    :param sc_exp: DataFrame of scRNA-seq gene expression profile with rows being genes and columns being cells.
-    :param sc_meta: DataFrame of cell meta information with 'celltype'.
-    :param st_exp: DataFrame of ST gene expression profile with rows being genes and columns being spots.
-    :param cts_genes: DataFrame of cell-type-specific genes for each cell type.
+    :param sc_exp: scRNA-seq gene expression profile.
+    :param sc_meta: cell meta information.
+    :param st_exp: ST gene expression profile.
+    :param cts_genes: cell-type-specific genes.
     :param kernel_type: kernel type, 'linear' or 'rbf'.
     :param gamma: kernel bandwidth for rbf kernel.
     :param B: bound for beta.
-    :param eps: bound for sigma_beta
-    :return: DataFrame of adjusted scRNA-seq data with rows being genes and columns being cells of each cell type.
+    :param eps: bound for sigma_beta.
+    :return: Adjusted scRNA-seq data.
     """
-    # Check parameters
+
     if not isinstance(sc_exp, pd.DataFrame):
         print("Please enter sc_exp data of pandas DataFrame type with rows being genes and columns being cells.")
     if not isinstance(sc_meta, pd.DataFrame):
@@ -97,11 +91,11 @@ def Adjust_sc(sc_exp, sc_meta, st_exp, cts_genes, kernel_type='rbf', gamma=None,
         print('Please enter bandwidth B of float type.')
 
     if 'celltype' not in sc_meta.columns:
-        print("Please check the column names of sc_meta data, using 'celltype' to represent the cell types information.")
+        print("Please check the column names of sc_meta data, "
+              "using 'celltype' to represent the cell types information.")
     if 'gene' not in cts_genes.columns or 'celltype' not in cts_genes.columns:
-        print("Please check the column names of sc_meta data, using 'gene' and 'celltype' to represent the cell-type-specific genes and cell types.")
-
-    print("Data Adjustment.")
+        print("Please check the column names of sc_meta data, "
+              "using 'gene' and 'celltype' to represent the cell-type-specific genes and cell types.")
 
     sc_expT = sc_exp.T
     st_expT = st_exp.T
@@ -114,15 +108,13 @@ def Adjust_sc(sc_exp, sc_meta, st_exp, cts_genes, kernel_type='rbf', gamma=None,
     sc_adjust_li = []
 
     for ct in CTS:
-        # print(ct)
         ct_cells = sc_meta.index[sc_meta['celltype'] == ct]
         ct_genes = cts_genes['gene'][cts_genes['celltype'] == ct]
         ct_Beta = Beta_B_pd.iloc[Beta_B_pd.index.isin(ct_cells.tolist())]
         ct_Beta_n = ct_Beta.copy()
-        ct_sc_exp = sc_expT.loc[ct_cells, ct_genes]  # 该ct的 cells的ct_genes的基因表达
+        ct_sc_exp = sc_expT.loc[ct_cells, ct_genes]
 
         for ce in ct_cells:
-            # print(ce)
             if ct_Beta.loc[ce, 'Beta_B'] < 1:
                 ct_Beta_n.loc[ce, 'Beta_B'] = ct_Beta.loc[ce, 'Beta_B'] + 1
             else:
@@ -141,28 +133,6 @@ def Adjust_sc(sc_exp, sc_meta, st_exp, cts_genes, kernel_type='rbf', gamma=None,
 
     sc_adjust_all_Tmp = sc_adjust_all.copy()
     sc_Adjusted = sc_adjust_all_Tmp.loc[sc_expT.index.tolist(), sc_expT.columns.tolist()].T
+    
     print('The Adjusted scRNA-seq data has : %d genes * %d cells' % (sc_Adjusted.shape))
     return sc_Adjusted
-
-
-
-
-
-
-
-# Data Adjustment for Simulated data I
-import pandas as pd
-import os
-import KMM_Adjustment
-
-# Simulated data I
-data_path = '../Datasets/Simulated data I/simulated st/'
-SC_exp = pd.read_csv(os.path.join(data_path, 'SC_exp.csv'), sep=',', index_col=0)
-SC_meta = pd.read_csv(os.path.join(data_path, 'SC_meta.csv'), sep=',', index_col=0)
-ST_Simulated_exp = pd.read_csv(os.path.join(data_path, 'ST_Simulated_exp.csv'), sep=',', index_col=0)
-CTS_genes = pd.read_csv(os.path.join(data_path, 'CTS_genes.csv'), sep=',', index_col=0)
-
-Adjusted_sc = KMM_Adjustment.Adjust_sc(sc_exp=SC_exp, st_exp=ST_Simulated_exp, sc_meta=SC_meta, cts_genes = CTS_genes, kernel_type='rbf', gamma=None, B=2.0, eps=None)
-Adjusted_sc.to_csv(os.path.join(data_path, 'SC_exp_Adjusted.csv'), sep=',', index=True, header=True)
-
-
